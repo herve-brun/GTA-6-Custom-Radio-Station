@@ -187,6 +187,9 @@ struct Config {
     bool apple_music = GTA6CR_APPLE_MUSIC != 0;       // "Apple Music" source on Custom
     std::string apple_music_player = "auto";
     bool apple_music_launch = true;
+    bool deezer = true;                               // "Deezer" source on Custom
+    std::string deezer_player = "auto";              // auto | app | browser
+    bool deezer_launch = true;
     float spotify_boost = 0.0f;                       // dB on top of Spotify's automatic level
     float music_boost = 6.0f;                         // dB on Custom heard through the game (game_sound=1)
     bool level_songs = true;                          // even out how loud songs are (ReplayGain / measured)
@@ -393,6 +396,14 @@ const char kDefaultIni[] =
     "spotify_player=auto\n"
     "; 1 = start the Spotify app when you pick the Spotify source and no player is open\n"
     "spotify_launch=1\n"
+    ";\n"
+    "; Deezer: a \"Deezer\" music source on Custom that steers the Deezer app or the web player\n"
+    "; (deezer.com) the same way, through Windows' media controls.\n"
+    "; No login or Premium needed. deezer_player: auto (app first, else a browser), app, or browser\n"
+    "deezer=1\n"
+    "deezer_player=auto\n"
+    "; 1 = start the Deezer app when you pick the Deezer source and no player is open\n"
+    "deezer_launch=1\n"
 #if GTA6CR_APPLE_MUSIC
     ";\n"
     "; Apple Music: an \"Apple Music\" source that steers the Apple Music app or the web player\n"
@@ -593,6 +604,9 @@ Config parse_config(const std::string& text)
         else if (k == "SPOTIFY") c.spotify = atoi(v.c_str()) != 0;
         else if (k == "SPOTIFY_PLAYER") { c.spotify_player = v; for (auto& ch : c.spotify_player) ch = (char)tolower((unsigned char)ch); }
         else if (k == "SPOTIFY_LAUNCH") c.spotify_launch = atoi(v.c_str()) != 0;
+        else if (k == "DEEZER") c.deezer = atoi(v.c_str()) != 0;
+        else if (k == "DEEZER_PLAYER") { c.deezer_player = v; for (auto& ch : c.deezer_player) ch = (char)tolower((unsigned char)ch); }
+        else if (k == "DEEZER_LAUNCH") c.deezer_launch = atoi(v.c_str()) != 0;
 #if GTA6CR_APPLE_MUSIC
         else if (k == "APPLE_MUSIC") c.apple_music = atoi(v.c_str()) != 0;
 #endif
@@ -2664,6 +2678,12 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
         am.media = 2;
         stations.push_back(std::move(am));
     }
+    if (g_cfg.deezer) {
+        fm::Station dz;
+        dz.name = L"Deezer";
+        dz.media = 3;
+        stations.push_back(std::move(dz));
+    }
     write_text_if_missing(dir + L"\\youtube.txt", kDefaultYoutube);
     std::vector<std::string> yt_urls;
     std::vector<int> yt_station;
@@ -2741,7 +2761,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
     source_ids.fill({});
     for(size_t i=0;i<stations.size();++i){
         const auto& s=stations[i];
-        if(s.media)source_ids[i]=s.media==1?"spotify":"apple";
+        if(s.media)source_ids[i]=s.media==1?"spotify":s.media==2?"apple":"deezer";
         else if(s.url.empty())source_ids[i]="local";
         else if(s.url.starts_with("plex:")){
             const auto name=s.url.substr(5);
@@ -2773,7 +2793,9 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
         sc.launch = g_cfg.spotify_launch;
         sc.apple_player = g_cfg.apple_music_player;
         sc.apple_launch = g_cfg.apple_music_launch;
-        fm::spotify_set_available(g_cfg.spotify, g_cfg.apple_music);
+        sc.deezer_player = g_cfg.deezer_player;
+        sc.deezer_launch = g_cfg.deezer_launch;
+        fm::spotify_set_available(g_cfg.spotify, g_cfg.apple_music, g_cfg.deezer);
         fm::spotify_start(&logf, sc);
         fm::spotcap_set_boost_db(g_cfg.spotify_boost);
         fm::game_feed_set_boost_db(g_cfg.music_boost);

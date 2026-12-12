@@ -23,7 +23,7 @@ static void apply_spotify_option(const std::string &key) {
         g_has_local = g_engine.add_station({L"Local Music",""}) >= 0;
     if (g_spotify_station >= 0) source_ids[g_spotify_station]="spotify";
     g_engine.set_station_off(g_spotify_station, !g_cfg.spotify);
-    fm::spotify_set_available(g_cfg.spotify, g_cfg.apple_music);
+    fm::spotify_set_available(g_cfg.spotify, g_cfg.apple_music, g_cfg.deezer);
     if (old != g_engine.station_index()) {
         remember_source();
         g_source_ms = GetTickCount64();

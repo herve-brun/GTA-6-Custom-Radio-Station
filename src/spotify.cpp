@@ -49,7 +49,7 @@ SpotifyState g_state;
 enum : LONG { kCmdNext = 1, kCmdPrev = 2, kCmdShuffleOn = 3, kCmdShuffleOff = 4 };
 std::deque<LONG> g_cmds;
 std::atomic<bool> g_want_play{false};
-const char* const kName[3] = {"", "Spotify", "Apple Music"};
+const char* const kName[4] = {"", "Spotify", "Apple Music", "Deezer"};
 std::atomic<float> g_volume{1.0f};
 std::atomic<int> g_seek_ms{0};
 
@@ -76,7 +76,11 @@ bool is_apple_app(const std::wstring& aumid)
     const std::wstring a = lower(aumid);
     return a.find(L"applemusic") != std::wstring::npos || a.find(L"itunes") != std::wstring::npos;
 }
-bool is_app(int target, const std::wstring& aumid) { return target == 1 ? is_spotify_app(aumid) : is_apple_app(aumid); }
+bool is_deezer_app(const std::wstring& aumid) { return lower(aumid).find(L"deezer") != std::wstring::npos; }
+bool is_app(int target, const std::wstring& aumid)
+{
+    return target == 1 ? is_spotify_app(aumid) : target == 2 ? is_apple_app(aumid) : is_deezer_app(aumid);
+}
 
 bool is_browser(const std::wstring& aumid)
 {
@@ -95,6 +99,7 @@ std::vector<std::wstring> mixer_names(const std::wstring& aumid)
     const std::wstring a = lower(aumid);
     if (is_spotify_app(a)) return {L"spotify.exe"};
     if (is_apple_app(a)) return {L"applemusic.exe", L"itunes.exe"};
+    if (is_deezer_app(a)) return {L"deezer.exe"};
     if (a.find(L"msedge") != std::wstring::npos) return {L"msedge.exe"};
     if (a.find(L"firefox") != std::wstring::npos || a.find(L"308046b0af4a39cb") != std::wstring::npos) return {L"firefox.exe"};
     if (a.find(L"opera") != std::wstring::npos) return {L"opera.exe"};
@@ -213,7 +218,7 @@ bool has_album(GlobalSystemMediaTransportControlsSession const& s)
 GlobalSystemMediaTransportControlsSession pick(GlobalSystemMediaTransportControlsSessionManager const& mgr, int target, std::string_view player)
 {
     GlobalSystemMediaTransportControlsSession app{nullptr}, browser{nullptr}, any_browser{nullptr};
-    if (target < 1 || target > 2) return app;
+    if (target < 1 || target > 3) return app;
     for (auto const& s : mgr.GetSessions()) {
         const std::wstring id{s.SourceAppUserModelId()};
         if (!app && is_app(target, id)) app = s;
@@ -230,6 +235,7 @@ GlobalSystemMediaTransportControlsSession pick(GlobalSystemMediaTransportControl
 void launch_app(int target)
 {
     if (target == 1) ShellExecuteW(nullptr, L"open", L"spotify:", nullptr, nullptr, SW_SHOWMINNOACTIVE);
+    else if (target == 3) ShellExecuteW(nullptr, L"open", L"deezer:", nullptr, nullptr, SW_SHOWMINNOACTIVE);
     else ShellExecuteW(nullptr, L"open", L"explorer.exe", L"shell:AppsFolder\\AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", nullptr,
                        SW_SHOWMINNOACTIVE);
 }
@@ -417,7 +423,7 @@ void run()
     if (!mgr) {
         // The game runner blocks them here: run the controller in a small helper process instead.
         if (!g_in_helper && start_helper()) return;
-        L("media: Windows media controls aren't available, so Spotify / Apple Music can't be controlled");
+        L("media: Windows media controls aren't available, so Spotify / Apple Music / Deezer can't be controlled");
         return;
     }
     std::wstring last_key, last_aumid;
@@ -744,7 +750,7 @@ bool start_helper()
         return false;
     }
     CloseHandle(pi.hThread);
-    L("media: controlling Spotify / Apple Music through a helper process");
+    L("media: controlling Spotify / Apple Music / Deezer through a helper process");
     LONG log_r = 0;
     // The controller thread owns the mapping and the process, including teardown. No engine
     // or game thread can dereference a partially initialized or already unmapped bridge.
@@ -804,11 +810,11 @@ void helper_log(const char* fmt, ...)
 
 } // namespace
 
-void spotify_set_available(bool spotify, bool apple)
+void spotify_set_available(bool spotify, bool apple, bool deezer)
 {
     {
         std::lock_guard<std::mutex> lk(g_service_mu);
-        g_available = spotify || apple;
+        g_available = spotify || apple || deezer;
         g_capture = spotify;
     }
     g_service_cv.notify_one();
@@ -825,6 +831,7 @@ void spotify_start(LogFn log, const SpotifyConfig& cfg)
     g_log = log;
     g_selection.preferences(cfg.player, cfg.launch);
     g_selection.apple_preferences(cfg.apple_player, cfg.apple_launch);
+    g_selection.deezer_preferences(cfg.deezer_player, cfg.deezer_launch);
     g_stopping = false;
     // Serialize potentially slow OS startup/teardown away from the tick, including rapid
     // off/on edits. Apple can retain its controller while only Spotify capture stops.

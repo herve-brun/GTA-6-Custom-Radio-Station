@@ -126,3 +126,6 @@ Own-player settings apply only when the mod plays audio itself. When game audio 
 | `apple_music` | INI only | `0` | Adds Apple Music if the mod was built with experimental support. Not available in the standard build. |
 | `apple_music_player` | INI only | `auto` | Chooses which Apple Music app or web session to control. Experimental builds also support `window` for window-title metadata. |
 | `apple_music_launch` | INI only | `1` | Opens Apple Music when its source is selected and no player is open. |
+| `deezer` | INI only | `1` | Adds Deezer to Custom Radio's sources, steered through Windows media controls like Spotify. Applies after a restart. |
+| `deezer_player` | INI only | `auto` | Chooses which Deezer app or web session to control: automatic prefers the desktop app, then an open web player. |
+| `deezer_launch` | INI only | `1` | Opens the Deezer app when its source is selected and no player is open. |

@@ -1093,7 +1093,7 @@ void RadioEngine::worker()
             spotcap_set(feed, v);
             game_feed_set_live(feed && !spotcap_failed());
             spotify_set_volume(feed && !spotcap_failed() ? kSpotifyQuietVolume : std::min(1.0f, v * gain_.load()));
-            const char* app = media == 2 ? "Apple Music" : "Spotify";
+            const char* app = media == 2 ? "Apple Music" : media == 3 ? "Deezer" : "Spotify";
             if (sp.target != media) {
                 // The controller hasn't switched over yet: don't show the last app's song.
                 np_len_ = 0; np_pos_ = 0; seek_ms_ = 0;

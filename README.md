@@ -68,6 +68,12 @@ When you switch sources or close the game normally, the mod restores the mixer l
 
 **Advanced → Spotify → Player** defaults to **Automatic**, which prefers the desktop app. **Open Spotify if closed** can launch the app when you select Spotify. Loading a save alone doesn't start it. If your car loads on Custom and Spotify is silent, switch away and back.
 
+### Deezer
+
+Start a song in Deezer, then select **Deezer** as your source on Custom. You sign in through Deezer, not the mod. The mod steers the Deezer app or the web player (deezer.com) through Windows media controls, the same way as Spotify — play / pause, next, previous, scrubbing, song info and volume. No login or Premium needed.
+
+Unlike the Spotify desktop app, Deezer's audio is not captured into the game's sound: it plays at its own position, like the web player of the other apps. Set `deezer=0` in `radio.ini` to remove the source.
+
 ### Plex
 
 Start the game once, then open `plex.txt` in your [radio folder](#where-your-files-live). Fill in `server=` with your server address and port, for example `http://127.0.0.1:32400` for this PC. Fill in `token=` with your Plex token.

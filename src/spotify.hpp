@@ -17,6 +17,8 @@ struct SpotifyConfig {
     bool launch = true;            // start the Spotify app if no player is open
     std::string apple_player = "auto";   // Apple Music: auto | app | browser
     bool apple_launch = true;
+    std::string deezer_player = "auto";   // Deezer: auto | app | browser
+    bool deezer_launch = true;
 };
 
 struct SpotifyState {
@@ -26,18 +28,18 @@ struct SpotifyState {
     std::string title, artist;
     double pos_s = 0, len_s = 0;
     unsigned song_id = 0;          // changes with every new song
-    int target = 0;                // which app this state belongs to (1 Spotify, 2 Apple Music)
+    int target = 0;                // which app this state belongs to (1 Spotify, 2 Apple Music, 3 Deezer)
 };
 
 void spotify_start(LogFn log, const SpotifyConfig& cfg);
 void spotify_stop();
 void spotify_window_closed(); // ask the controller or helper to release its mixer leases
-void spotify_set_available(bool spotify, bool apple);
+void spotify_set_available(bool spotify, bool apple, bool deezer);
 void spotify_set_preferences(const std::string& player, bool launch);
 
-// Called by the engine while Spotify is Custom's source.
+// Called by the engine while a media source is Custom's source.
 // Which app is Custom's source: 0 = none (the last one is paused, volume restored), 1 = Spotify,
-// 2 = Apple Music (app or music.apple.com).
+// 2 = Apple Music (app or music.apple.com), 3 = Deezer (app or deezer.com).
 void spotify_set_active(int target);
 void spotify_set_playing(bool playing);   // pause / resume with the game, radio, car
 void spotify_next();
